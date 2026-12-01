@@ -73,6 +73,7 @@ jobs:
                   {
                     boot.isContainer = true;
                     system.stateVersion = "26.05";
+                    users.users.kiosk.isNormalUser = true;
                     services.wall-dashboards = {
                       enable = true;
                       air = {
@@ -93,8 +94,20 @@ jobs:
                           }
                         ];
                       };
+                      radio = {
+                        enable = true;
+                        user = "kiosk";
+                        openFirewall = true;
+                        stations.example = {
+                          url = "https://example.com/live.mp3";
+                          frequency = 91.3;
+                        };
+                      };
                     };
                   }
                 ];
               };
-            in system.config.systemd.units."wall-dashboards.service".unit'
+            in system.pkgs.linkFarm "units" {
+              system = system.config.systemd.units."wall-dashboards.service".unit;
+              user = system.config.systemd.user.units."wall-radio.service".unit;
+            }'

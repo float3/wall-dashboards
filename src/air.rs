@@ -21,8 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::config::{Air, Limit};
-use crate::feed;
-use crate::now;
+use wall_dashboards::{get_json, now};
 
 /// Measures kept, by API field. Where the firmware also reports a compensated
 /// value (corrected for the sensor's own heat and humidity), that one is used,
@@ -253,7 +252,7 @@ pub fn poll_forever(panel: Arc<Panel>) {
     );
     let mut polls: u64 = 0;
     loop {
-        match feed::get_json(&url) {
+        match get_json(&url) {
             Ok(body) => {
                 let row = pick(&body);
                 let mut state = panel.state.lock().unwrap();

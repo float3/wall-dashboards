@@ -1,7 +1,7 @@
 # wall-dashboards
 
 Full-screen panels for a display across the room: indoor air quality, weather,
-and the next departures from your stops. one small Rust service serves them
+the next departures from your stops, and what the radio plays. one small Rust service serves them
 all, polls upstream on its own schedule, and keeps working when upstream does
 not.
 
@@ -19,6 +19,7 @@ neither polled nor served.
 | `/air` | An [AirGradient](https://www.airgradient.com/) monitor on your LAN | PM1/PM2.5/PM10, CO₂, TVOC, NOx, temperature and humidity over three hours, with an alarm |
 | `/weather` | [Open-Meteo](https://open-meteo.com/) (no key) | Now, a daylight arc, a 24 h rain timeline, three days in detail and ten in outline |
 | `/transit` | MVG's departures endpoint | Realtime departures per stop, with delays and cancellations |
+| `/radio` | The radio service below | What plays on which output, on what frequency, its current title and whether it is playing |
 
 `/` lists whichever are configured.
 
@@ -66,6 +67,80 @@ nothing. the driver will accept your tones and report success while making no
 sound at all. a BIOS pin config claiming an internal speaker proves nothing
 either — the part is often simply not fitted. test with a long continuous tone
 before you rely on any of it.
+
+## the radio
+
+`wall-radio` is a second service that assigns internet radio streams to audio
+outputs, for instance sound cards that feed FM transmitters. it replaces
+[homeradio](https://github.com/float3/homeradio).
+
+it runs in a user's own systemd instance, next to PipeWire, with one supervised
+`mpv` per station that is restarted whenever it exits. the panel service stays
+without audio and asks it over HTTP.
+
+```nix
+services.wall-dashboards.radio = {
+  enable = true;
+  user = "kiosk";
+  openFirewall = true; # the web UI, port 5000; localhost only without it
+  stations.example = {
+    url = "https://example.com/live.mp3";
+    name = "Example"; # optional
+    frequency = 91.3; # optional, MHz
+    output = "alsa_output.pci-0000_00_1b.0.analog-stereo"; # optional
+  };
+};
+```
+
+stations come from two places. the ones declared like this show up in the web
+UI as declared; it can stop and start them until the next restart, but not
+change them. the ones added in the web UI are kept in
+`~/.local/state/wall-radio/radio.json` of that user.
+
+a station's own name and frequency always win. without a frequency of its own,
+a station shows the one noted for its output in the web UI. what is still
+missing is looked up on [radio-browser.info](https://www.radio-browser.info/) by
+stream URL, and cached. it has no field for a frequency, so one is taken only
+from a name or tag that states it with its unit, such as "91.3 FM", and only if
+it states no other. URLs with credentials, a query or a local address are not
+looked up. `lookup = false` turns it off.
+
+the web UI has no login: whoever reaches the port can play any http or https
+address. other web pages cannot: requests need a known `Host`, and changes a
+matching `Origin` and a JSON body. reach it by address or host name, or add
+other names to `allowedHosts`. scripts send JSON too:
+
+```sh
+curl http://127.0.0.1:5000/api/state
+curl --json '{"id": "declared:example", "enabled": false}' http://127.0.0.1:5000/api/enable
+```
+
+`mpv` runs without its user configuration, scripts and yt-dlp.
+
+declared URLs end up in the world-readable Nix store. add one that carries a
+password in the web UI instead.
+
+### coming from homeradio
+
+```nix
+services.wall-dashboards.radio.importHomeradio = "/home/kiosk/.local/state/homeradio/config.json";
+```
+
+takes over its stations, frequencies and recent links at the first start, and
+leaves the file alone. turn `services.homeradio` off first, as both use port
+5000 and would play over each other. its form endpoints (`/streams`,
+`/devices/frequency`) are gone, and so are its environment variables.
+
+### without NixOS
+
+`pactl` and `mpv` have to be on `PATH`:
+
+```sh
+cargo run --release --bin wall-radio -- radio.json
+```
+
+with `{}` for a config that plays nothing yet. it keeps its state in
+`$STATE_DIRECTORY`, or `wall-radio-state` under the current directory.
 
 ## configure it
 
