@@ -141,17 +141,24 @@ self: {
         )
 
     with subtest("restarts mpv when it dies"):
-        machine.succeed("pkill -KILL -x mpv || pkill -KILL -f input-ipc-server")
+        count = f"curl -fsS {api}/api/state | jq '.stations[0].runtime.restarts'"
+        before = int(machine.succeed(count))
+        machine.succeed("pkill -KILL -f '[i]nput-ipc-server'")
         machine.wait_until_succeeds(
             f"curl -fsS {api}/api/state | jq -e '.stations[0].runtime"
-            " | .restarts >= 1 and .status == \"playing\"'",
+            f" | .restarts > {before} and .status == \"playing\"'",
             timeout=60,
         )
 
     with subtest("refuses other sites"):
-        machine.fail(post("/api/enable", '{"id": "declared:tone", "enabled": false}')
-                     + " -H 'Origin: http://evil.example'")
-        machine.fail(f"curl -fsS -H 'Host: evil.example' {api}/api/state")
+        status = "curl -s -o /dev/null -w '%{http_code}' "
+        body = '{"id": "declared:tone", "enabled": false}'
+        foreign = machine.succeed(
+            status + f"-H 'Origin: http://evil.example' --json '{body}' {api}/api/enable"
+        )
+        assert foreign == "403", foreign
+        rebound = machine.succeed(status + f"-H 'Host: evil.example' {api}/api/state")
+        assert rebound == "403", rebound
 
     with subtest("keeps what the web UI adds over a restart"):
         machine.succeed(post(
