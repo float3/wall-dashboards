@@ -52,6 +52,47 @@
     };
   };
 
+  stationModule = lib.types.submodule {
+    options = {
+      url = lib.mkOption {
+        type = lib.types.strMatching "https?://[^[:space:]]+";
+        example = "https://example.com/live.mp3";
+        description = "Where the stream is; http or https only.";
+      };
+      name = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "What to call it. Looked up by URL when null.";
+      };
+      frequency = lib.mkOption {
+        type = lib.types.nullOr (lib.types.numbers.between 87.5 108);
+        default = null;
+        example = 91.3;
+        description = ''
+          FM frequency in MHz. When null, the one set on the output in the web
+          UI is shown, or one that radio-browser.info clearly states.
+        '';
+      };
+      output = lib.mkOption {
+        type = lib.types.nullOr (lib.types.strMatching "[A-Za-z0-9._:+-]+");
+        default = null;
+        example = "alsa_output.pci-0000_00_1b.0.analog-stereo";
+        description = ''
+          Sink to play on, by its name in `pactl list short sinks`. The
+          session's default sink when null.
+        '';
+      };
+      autoplay = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Whether it plays from the start. The web UI can start and stop it
+          until the service next restarts.
+        '';
+      };
+    };
+  };
+
   # Only the sides that are actually set reach the service; a null would be
   # read there as a bound of its own.
   limits =
@@ -77,9 +118,27 @@
     }
     // lib.optionalAttrs cfg.transit.enable {
       transit = {inherit (cfg.transit) stops pollSeconds;};
+    }
+    // lib.optionalAttrs cfg.radio.enable {
+      radio = {
+        url = "http://${radioHost}:${toString cfg.radio.port}";
+        inherit (cfg.radio) pollSeconds;
+      };
     };
 
   configFile = pkgs.writeText "wall-dashboards.json" (builtins.toJSON settings);
+
+  # The panel asks over loopback unless the radio listens elsewhere only.
+  radioHost =
+    if lib.elem cfg.radio.listen ["0.0.0.0" "::"]
+    then "127.0.0.1"
+    else if lib.hasInfix ":" cfg.radio.listen
+    then "[${cfg.radio.listen}]"
+    else cfg.radio.listen;
+
+  radioConfigFile = pkgs.writeText "wall-radio.json" (builtins.toJSON {
+    inherit (cfg.radio) listen port allowedHosts lookup stations importHomeradio;
+  });
 in {
   options.services.wall-dashboards = {
     enable = lib.mkEnableOption "panels for a wall display";
@@ -302,6 +361,92 @@ in {
         default = 30;
       };
     };
+
+    radio = {
+      enable = lib.mkEnableOption ''
+        the radio service, which plays internet radio in a user's audio
+        session, and the panel at /radio that shows what it plays'';
+
+      user = lib.mkOption {
+        type = lib.types.str;
+        example = "kiosk";
+        description = ''
+          User whose PipeWire or PulseAudio session plays the streams. The
+          service runs in that user's systemd instance, which is kept running
+          from boot so playback does not wait for a login.
+        '';
+      };
+
+      listen = lib.mkOption {
+        type = lib.types.str;
+        default =
+          if cfg.radio.openFirewall
+          then "0.0.0.0"
+          else "127.0.0.1";
+        defaultText = lib.literalExpression ''if openFirewall then "0.0.0.0" else "127.0.0.1"'';
+        description = "Address the radio service's web UI binds to.";
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 5000;
+        description = "Port for the radio service's web UI.";
+      };
+
+      openFirewall = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Offer the web UI to the network. It has no login: whoever reaches
+          the port may play any http or https address.
+        '';
+      };
+
+      allowedHosts = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        example = ["radio.example.org"];
+        description = ''
+          Names to reach the web UI by, besides addresses, `localhost`, the
+          host name and the host name under `.local`.
+        '';
+      };
+
+      lookup = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Ask radio-browser.info, by stream URL, for names and frequencies
+          that are not set. URLs with credentials, a query or a local address
+          are never sent.
+        '';
+      };
+
+      stations = lib.mkOption {
+        type = lib.types.attrsOf stationModule;
+        default = {};
+        description = ''
+          Stations to play. The web UI shows them but cannot change them; it
+          keeps its own beside them.
+        '';
+      };
+
+      importHomeradio = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "/home/kiosk/.local/state/homeradio/config.json";
+        description = ''
+          A homeradio config.json to take stations, frequencies and recent
+          links from. Read once, while there is no state yet, and left alone.
+        '';
+      };
+
+      pollSeconds = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 5;
+        description = "How often the panel asks the radio service.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -340,6 +485,40 @@ in {
         // lib.optionalAttrs (cfg.air.enable && cfg.air.alarm.device != "") {
           SupplementaryGroups = ["input"];
         };
+    };
+
+    # In the user's own systemd instance, because that is where the audio
+    # session is; the panel service has none and only asks this one.
+    users.users = lib.mkIf cfg.radio.enable {
+      ${cfg.radio.user}.linger = true;
+    };
+
+    networking.firewall.allowedTCPPorts =
+      lib.mkIf (cfg.radio.enable && cfg.radio.openFirewall)
+      [cfg.radio.port];
+
+    systemd.user.services.wall-radio = lib.mkIf cfg.radio.enable {
+      description = "Internet radio on this session's audio outputs";
+      wantedBy = ["default.target"];
+      after = ["pipewire-pulse.service"];
+      wants = ["pipewire-pulse.service"];
+      # User units are installed for every user; only one instance may own
+      # the port and the sinks.
+      unitConfig.ConditionUser = cfg.radio.user;
+      path = [pkgs.mpv pkgs.pulseaudio];
+      serviceConfig = {
+        ExecStart = "${lib.getExe' cfg.package "wall-radio"} ${radioConfigFile}";
+        StateDirectory = "wall-radio";
+        StateDirectoryMode = "0700";
+        RuntimeDirectory = "wall-radio";
+        RuntimeDirectoryMode = "0700";
+        UMask = "0077";
+        Restart = "always";
+        RestartSec = 5;
+        NoNewPrivileges = true;
+        LockPersonality = true;
+        RestrictAddressFamilies = ["AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK"];
+      };
     };
   };
 }

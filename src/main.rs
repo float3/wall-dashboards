@@ -1,4 +1,5 @@
-//! Panels for a wall display: indoor air quality, weather, and departures.
+//! Panels for a wall display: indoor air quality, weather, departures
+//! and radio.
 //!
 //! One process serves them all, one route each, so adding a panel later is a
 //! route and an HTML file rather than another service to deploy. Every panel
@@ -13,12 +14,12 @@
 mod air;
 mod config;
 mod feed;
+mod radio;
 mod transit;
 mod weather;
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::json;
 
@@ -27,19 +28,14 @@ use config::Config;
 const AIR_PAGE: &str = include_str!("../pages/air.html");
 const WEATHER_PAGE: &str = include_str!("../pages/weather.html");
 const TRANSIT_PAGE: &str = include_str!("../pages/transit.html");
+const RADIO_PAGE: &str = include_str!("../pages/radio.html");
 const INDEX_PAGE: &str = include_str!("../pages/index.html");
-
-pub fn now() -> f64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-}
 
 struct Service {
     air: Option<Arc<air::Panel>>,
     weather: Option<Arc<feed::Feed>>,
     transit: Option<Arc<feed::Feed>>,
+    radio: Option<Arc<feed::Feed>>,
 }
 
 fn header(kind: &str) -> tiny_http::Header {
@@ -140,12 +136,19 @@ impl Service {
                 None => missing(request),
             },
 
+            (Get, "/radio") => page(request, RADIO_PAGE),
+            (Get, "/radio/data") => match self.cached(&self.radio) {
+                Some(body) => data(request, body),
+                None => missing(request),
+            },
+
             (Get, "/panels") => data(
                 request,
                 json!({
                     "air": self.air.is_some(),
                     "weather": self.weather.is_some(),
                     "transit": self.transit.is_some(),
+                    "radio": self.radio.is_some(),
                 }),
             ),
 
@@ -201,6 +204,7 @@ fn main() {
         air,
         weather: cfg.weather.map(weather::spawn),
         transit: cfg.transit.map(transit::spawn),
+        radio: cfg.radio.map(radio::spawn),
     };
 
     let address = format!("{}:{}", cfg.listen, cfg.port);

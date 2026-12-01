@@ -1,10 +1,11 @@
 [package]
 name = "wall-dashboards"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "Air quality, weather and departure panels for a wall display"
+description = "Air quality, weather, departure and radio panels for a wall display"
 homepage = "https://github.com/float3/wall-dashboards"
 license = "MIT"
+default-run = "wall-dashboards"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

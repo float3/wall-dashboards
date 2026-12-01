@@ -39,6 +39,8 @@ pub struct Config {
     pub weather: Option<Weather>,
     #[serde(default)]
     pub transit: Option<Transit>,
+    #[serde(default)]
+    pub radio: Option<Radio>,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Default)]
@@ -195,6 +197,21 @@ pub struct Stop {
 impl Stop {
     fn default_limit() -> u32 {
         8
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Radio {
+    /// Base URL of the radio service; it serves /api/state.
+    pub url: String,
+    #[serde(default = "Radio::default_poll")]
+    pub poll_seconds: u64,
+}
+
+impl Radio {
+    fn default_poll() -> u64 {
+        5
     }
 }
 

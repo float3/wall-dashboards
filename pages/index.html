@@ -29,6 +29,7 @@ const PANELS = [
   ["air", "Air quality", "PM, CO₂, temperature, humidity, TVOC and NOx, with an alarm"],
   ["weather", "Weather", "Now, daylight, rain timeline and the days ahead"],
   ["transit", "Departures", "Realtime departures for the configured stops"],
+  ["radio", "Radio", "What plays on which output, and on what frequency"],
 ];
 fetch("/panels", { cache: "no-store" })
   .then(r => r.json())

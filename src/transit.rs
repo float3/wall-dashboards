@@ -14,8 +14,8 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::config::{Stop, Transit};
-use crate::feed::{self, Feed};
-use crate::now;
+use crate::feed::Feed;
+use wall_dashboards::{get_json, now};
 
 fn url(stop: &Stop) -> String {
     format!(
@@ -59,7 +59,7 @@ fn poll_forever(feed: Arc<Feed>, cfg: Transit) {
         let mut stops = Vec::new();
         let mut failures = Vec::new();
         for stop in &cfg.stops {
-            match feed::get_json(&url(stop)) {
+            match get_json(&url(stop)) {
                 Ok(body) => {
                     let rows: Vec<serde_json::Value> = body
                         .as_array()

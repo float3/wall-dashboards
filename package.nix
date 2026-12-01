@@ -4,7 +4,7 @@
 }:
 rustPlatform.buildRustPackage {
   pname = "wall-dashboards";
-  version = "0.2.0";
+  version = "0.3.0";
 
   src = lib.fileset.toSource {
     root = ./.;
@@ -22,7 +22,7 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ./Cargo.lock;
 
   meta = {
-    description = "Air quality, weather and departure panels for a wall display";
+    description = "Air quality, weather, departure and radio panels for a wall display";
     homepage = "https://github.com/float3/wall-dashboards";
     license = lib.licenses.mit;
     mainProgram = "wall-dashboards";

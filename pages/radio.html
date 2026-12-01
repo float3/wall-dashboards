@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radio</title>
+<style>
+  :root {
+    --bg: #111418;
+    --card: #1b2026;
+    --row: #222831;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --good: #3fb950;
+    --late: #f0883e;
+    --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "DejaVu Sans", system-ui, sans-serif; overflow: hidden; }
+  header { display: flex; justify-content: space-between; align-items: baseline;
+    padding: 12px 22px 2px; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+  header .status { font-size: 15px; color: var(--muted); }
+  header .status.stale { color: var(--bad); }
+  main { display: grid; gap: 14px; padding: 8px 22px 18px; height: calc(100% - 44px);
+    grid-auto-rows: 1fr; }
+  .output { background: var(--card); border-radius: 10px; padding: 10px 16px; min-height: 0;
+    overflow: hidden; display: flex; flex-direction: column; }
+  .output h2 { margin: 0 0 8px; font-size: 18px; font-weight: 400; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .output h2.missing { color: var(--bad); }
+  .station { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 22px;
+    align-items: baseline; background: var(--row); border-radius: 7px; padding: 10px 14px;
+    margin-bottom: 8px; }
+  .name { font-size: 32px; font-weight: 600; }
+  .frequency { font-size: 32px; font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-align: right; }
+  .frequency small { font-size: 16px; color: var(--muted); }
+  .title { font-size: 24px; color: var(--muted); }
+  .name, .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { font-size: 19px; text-align: right; color: var(--muted); }
+  .state.playing { color: var(--good); }
+  .state.connecting { color: var(--late); }
+  .state.restarting, .state.failed { color: var(--bad); }
+  .empty { color: var(--muted); font-size: 22px; padding: 8px; }
+  .down { align-self: center; justify-self: center; font-size: 34px; color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Radio</h1>
+  <div class="status" id="status">loading…</div>
+</header>
+<main id="board"></main>
+<script>
+// Names and titles come from strangers' streams, so they only ever reach the
+// page as text nodes.
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function frequency(value, source) {
+  const node = el("div", "frequency", value ? value + " MHz" : "");
+  if (value && source === "radio-browser") node.append(el("small", "", " radio-browser"));
+  return node;
+}
+
+function station(s) {
+  const row = el("div", "station");
+  const idle = s.status === "restarting" || s.status === "failed" ? s.error : null;
+  row.append(
+    el("div", "name", s.name),
+    frequency(s.frequency, s.frequencySource),
+    el("div", "title", s.title || idle || " "),
+    el("div", "state " + s.status, s.status));
+  return row;
+}
+
+function output(o) {
+  const card = el("section", "output");
+  const note = o.present ? (o.frequency ? " · " + o.frequency + " MHz" : "")
+    : " · output not connected";
+  card.append(el("h2", o.present ? "" : "missing", o.label + note));
+  if (o.stations.length) card.append(...o.stations.map(station));
+  else card.append(el("div", "empty", "nothing assigned"));
+  return card;
+}
+
+function say(text, stale) {
+  const status = document.getElementById("status");
+  status.className = "status" + (stale ? " stale" : "");
+  status.textContent = text;
+}
+
+function show(...nodes) {
+  document.getElementById("board").replaceChildren(...nodes);
+}
+
+// An old title looks exactly like a current one, so nothing is left on the
+// board once the radio service stops answering.
+function down(text) {
+  say("", true);
+  show(el("div", "down", text));
+}
+
+async function refresh() {
+  let body;
+  try {
+    const res = await fetch("/radio/data", { cache: "no-store" });
+    if (res.status === 404) return down("not configured on this host");
+    body = await res.json();
+  } catch (e) {
+    return down("dashboard service unreachable");
+  }
+  if (body.error) return down("radio service unreachable");
+  if (!body.fetched) return down("waiting for the radio service…");
+  if (!body.data) return down("unexpected answer from the radio service");
+
+  const outputs = body.data.outputs;
+  if (outputs.length) show(...outputs.map(output));
+  else show(el("div", "empty", "no outputs and no stations"));
+  say(body.data.error || "live", !!body.data.error);
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
