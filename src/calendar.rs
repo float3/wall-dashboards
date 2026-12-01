@@ -357,7 +357,7 @@ mod tests {
     /// The feed is strangers' text: the page may not build markup from it.
     #[test]
     fn page_writes_text_nodes() {
-        let page = include_str!("../pages/calendar.html");
+        let page = include_str!(concat!(env!("OUT_DIR"), "/calendar.html"));
         for sink in ["innerHTML", "outerHTML", "insertAdjacentHTML"] {
             assert!(!page.contains(sink), "{sink}");
         }

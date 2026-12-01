@@ -8,7 +8,7 @@ use crate::service::{Edit, Refusal, Service};
 use crate::station::Frequency;
 
 const PAGE: &str = include_str!("../../../pages/wall-radio.html");
-const SCRIPT: &str = include_str!("../../../pages/wall-radio.js");
+const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/wall-radio.js"));
 
 pub const BODY_MAX: u64 = 16 * 1024;
 
@@ -239,7 +239,11 @@ mod tests {
     /// markup from strings.
     #[test]
     fn pages_write_text_nodes() {
-        for page in [PAGE, SCRIPT, include_str!("../../../pages/radio.html")] {
+        for page in [
+            PAGE,
+            SCRIPT,
+            include_str!(concat!(env!("OUT_DIR"), "/radio.html")),
+        ] {
             for sink in [
                 "innerHTML",
                 "outerHTML",

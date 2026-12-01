@@ -22,8 +22,16 @@
       default = self.packages.${pkgs.system}.wall-dashboards;
     });
 
-    # Plays a real stream through PipeWire in a virtual machine.
     checks = forAllSystems (pkgs: {
+      typescript = pkgs.runCommand "wall-dashboards-types" {nativeBuildInputs = [pkgs.typescript];} ''
+        tsc -p ${pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [./tsconfig.json ./web];
+        }}
+        touch $out
+      '';
+
+      # Plays a real stream through PipeWire in a virtual machine.
       radio = pkgs.testers.runNixOSTest (import ./radio-test.nix self);
     });
 
