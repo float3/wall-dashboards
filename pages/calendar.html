@@ -87,7 +87,9 @@ function dateLabel(day, today) {
 
 function hours(event, day) {
   const { from, to } = event;
-  if (event.kind === "days") {
+  // Some feeds write whole days as times, from midnight to midnight.
+  const whole = to > from && +from === +midnight(from) && +to === +midnight(to);
+  if (event.kind === "days" || whole) {
     const last = midnight(to, -1);
     return last > day ? "until " + dated(last) : "all day";
   }
