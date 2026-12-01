@@ -116,7 +116,7 @@ self: {
         # What came out of the sink, as samples other than silence.
         heard = machine.succeed(
             "( " + as_kiosk + "timeout 3 parec -d transmitter.monitor --format=s16le || true )"
-            " | tr -d '\000' | wc -c"
+            " | tr -d '\\0' | wc -c"
         )
         print("samples heard:", heard)
         assert int(heard) > 10000, heard
