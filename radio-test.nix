@@ -41,6 +41,8 @@ self: {
       listen.port = 8000;
       extraConf = ''
         <authentication>
+          <admin-user>admin</admin-user>
+          <admin-password>hackme</admin-password>
           <source-password>hackme</source-password>
         </authentication>
       '';
@@ -111,6 +113,13 @@ self: {
         assert "mpv" in inputs, inputs
         state = machine.succeed(f"curl -fsS {api}/api/state")
         print(state)
+        # What came out of the sink, as samples other than silence.
+        heard = machine.succeed(
+            "( " + as_kiosk + "timeout 3 parec -d transmitter.monitor --format=s16le || true )"
+            " | tr -d '\000' | wc -c"
+        )
+        print("samples heard:", heard)
+        assert int(heard) > 10000, heard
 
     with subtest("the panel shows output, station, frequency, title and status"):
         machine.succeed(
