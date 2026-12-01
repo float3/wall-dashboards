@@ -1,8 +1,8 @@
 # wall-dashboards
 
 Full-screen panels for a display across the room: indoor air quality, weather,
-the next departures from your stops, and what the radio plays. one small Rust service serves them
-all, polls upstream on its own schedule, and keeps working when upstream does
+the next departures from your stops, what the radio plays, and what is coming up in a
+calendar. one small Rust service serves them all, polls upstream on its own schedule, and keeps working when upstream does
 not.
 
 it exists because the alternative is pointing a kiosk browser at somebody's
@@ -20,6 +20,7 @@ neither polled nor served.
 | `/weather` | [Open-Meteo](https://open-meteo.com/) (no key) | Now, a daylight arc, a 24 h rain timeline, three days in detail and ten in outline |
 | `/transit` | MVG's departures endpoint | Realtime departures per stop, with delays and cancellations |
 | `/radio` | The radio service below | What plays on which output, on what frequency, its current title and whether it is playing |
+| `/calendar` | Any iCalendar (`.ics`) feed | What is coming up, by day. Recurring events and times in a named time zone are left out, and the page says how many |
 
 `/` lists whichever are configured.
 

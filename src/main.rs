@@ -1,5 +1,5 @@
-//! Panels for a wall display: indoor air quality, weather, departures
-//! and radio.
+//! Panels for a wall display: indoor air quality, weather, departures,
+//! radio and a calendar.
 //!
 //! One process serves them all, one route each, so adding a panel later is a
 //! route and an HTML file rather than another service to deploy. Every panel
@@ -12,6 +12,7 @@
 //! browsers are looking.
 
 mod air;
+mod calendar;
 mod config;
 mod feed;
 mod radio;
@@ -29,6 +30,7 @@ const AIR_PAGE: &str = include_str!("../pages/air.html");
 const WEATHER_PAGE: &str = include_str!("../pages/weather.html");
 const TRANSIT_PAGE: &str = include_str!("../pages/transit.html");
 const RADIO_PAGE: &str = include_str!("../pages/radio.html");
+const CALENDAR_PAGE: &str = include_str!("../pages/calendar.html");
 const INDEX_PAGE: &str = include_str!("../pages/index.html");
 
 struct Service {
@@ -36,6 +38,7 @@ struct Service {
     weather: Option<Arc<feed::Feed>>,
     transit: Option<Arc<feed::Feed>>,
     radio: Option<Arc<feed::Feed>>,
+    calendar: Option<Arc<feed::Feed>>,
 }
 
 fn header(kind: &str) -> tiny_http::Header {
@@ -142,6 +145,12 @@ impl Service {
                 None => missing(request),
             },
 
+            (Get, "/calendar") => page(request, CALENDAR_PAGE),
+            (Get, "/calendar/data") => match self.cached(&self.calendar) {
+                Some(body) => data(request, body),
+                None => missing(request),
+            },
+
             (Get, "/panels") => data(
                 request,
                 json!({
@@ -149,6 +158,7 @@ impl Service {
                     "weather": self.weather.is_some(),
                     "transit": self.transit.is_some(),
                     "radio": self.radio.is_some(),
+                    "calendar": self.calendar.is_some(),
                 }),
             ),
 
@@ -205,6 +215,7 @@ fn main() {
         weather: cfg.weather.map(weather::spawn),
         transit: cfg.transit.map(transit::spawn),
         radio: cfg.radio.map(radio::spawn),
+        calendar: cfg.calendar.map(calendar::spawn),
     };
 
     let address = format!("{}:{}", cfg.listen, cfg.port);

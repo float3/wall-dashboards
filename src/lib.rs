@@ -10,19 +10,22 @@ pub fn now() -> f64 {
 }
 
 pub fn get_json(url: &str) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&get_text(url)?).map_err(|e| e.to_string())
+}
+
+pub fn get_text(url: &str) -> Result<String, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
         .build()
         .into();
-    // Read the body as text and parse it here rather than enabling ureq's own
-    // json feature: it is the same work, one feature fewer.
-    let text = agent
+    // JSON is parsed from this text rather than by ureq's own json feature: it
+    // is the same work, one feature fewer.
+    agent
         .get(url)
         .header("User-Agent", "wall-dashboards")
         .call()
         .map_err(|e| e.to_string())?
         .body_mut()
         .read_to_string()
-        .map_err(|e| e.to_string())?;
-    serde_json::from_str(&text).map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())
 }
