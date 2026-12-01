@@ -210,6 +210,7 @@ this service reads at startup. keep that config in a private repository.
 ## run it by hand
 
 ```sh
+npm ci # esbuild, which bundles the scripts in web/, and TypeScript
 cargo run --release -- config.json
 ```
 
@@ -222,7 +223,7 @@ no libraries.
 
 ## adding a panel
 
-a route in `src/main.rs`, a file in `pages/`, and a poller — `src/feed.rs` has
+a route in `src/main.rs`, a file in `pages/` and one in `web/`, and a poller — `src/feed.rs` has
 a cached one for anything that is just somebody else's JSON, which is most
 things. `src/air.rs` is the shape to copy when a panel needs to keep history
 or judge what it sees.

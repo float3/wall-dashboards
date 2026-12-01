@@ -26,12 +26,12 @@ use serde_json::json;
 
 use config::Config;
 
-const AIR_PAGE: &str = include_str!("../pages/air.html");
-const WEATHER_PAGE: &str = include_str!("../pages/weather.html");
-const TRANSIT_PAGE: &str = include_str!("../pages/transit.html");
-const RADIO_PAGE: &str = include_str!("../pages/radio.html");
-const CALENDAR_PAGE: &str = include_str!("../pages/calendar.html");
-const INDEX_PAGE: &str = include_str!("../pages/index.html");
+const AIR_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/air.html"));
+const WEATHER_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/weather.html"));
+const TRANSIT_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/transit.html"));
+const RADIO_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/radio.html"));
+const CALENDAR_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/calendar.html"));
+const INDEX_PAGE: &str = include_str!(concat!(env!("OUT_DIR"), "/index.html"));
 
 struct Service {
     air: Option<Arc<air::Panel>>,

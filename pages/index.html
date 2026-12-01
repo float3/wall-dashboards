@@ -24,24 +24,6 @@
   <p>Each panel is a full-screen page meant for a display across the room.</p>
   <ul id="list"></ul>
 </main>
-<script>
-const PANELS = [
-  ["air", "Air quality", "PM, CO₂, temperature, humidity, TVOC and NOx, with an alarm"],
-  ["weather", "Weather", "Now, daylight, rain timeline and the days ahead"],
-  ["transit", "Departures", "Realtime departures for the configured stops"],
-  ["radio", "Radio", "What plays on which output, and on what frequency"],
-  ["calendar", "Calendar", "What is coming up in an iCalendar feed"],
-];
-fetch("/panels", { cache: "no-store" })
-  .then(r => r.json())
-  .then(on => {
-    document.getElementById("list").innerHTML = PANELS.map(([key, name, blurb]) =>
-      `<li><a class="panel ${on[key] ? "" : "off"}" href="/${key}">${name}
-        <span>${on[key] ? blurb : "not configured on this host"}</span></a></li>`).join("");
-  })
-  .catch(() => {
-    document.getElementById("list").innerHTML = "<li>service unreachable</li>";
-  });
-</script>
+<script src="index.ts"></script>
 </body>
 </html>

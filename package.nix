@@ -1,6 +1,7 @@
 {
   lib,
   rustPlatform,
+  esbuild,
 }:
 rustPlatform.buildRustPackage {
   pname = "wall-dashboards";
@@ -11,11 +12,15 @@ rustPlatform.buildRustPackage {
     fileset = lib.fileset.unions [
       ./Cargo.toml
       ./Cargo.lock
+      ./build.rs
       ./src
-      # The pages are baked into the binary with include_str!.
+      # Bundled by build.rs and baked into the binary with include_str!.
       ./pages
+      ./web
     ];
   };
+
+  nativeBuildInputs = [esbuild];
 
   # The lock file is the source of truth, so there is no cargoHash to keep in
   # step with it.
