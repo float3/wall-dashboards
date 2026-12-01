@@ -41,6 +41,8 @@ pub struct Config {
     pub transit: Option<Transit>,
     #[serde(default)]
     pub radio: Option<Radio>,
+    #[serde(default)]
+    pub calendar: Option<Calendar>,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Default)]
@@ -212,6 +214,23 @@ pub struct Radio {
 impl Radio {
     fn default_poll() -> u64 {
         5
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Calendar {
+    /// What to call it on screen.
+    pub name: String,
+    /// An iCalendar (.ics) feed.
+    pub url: String,
+    #[serde(default = "Calendar::default_poll")]
+    pub poll_seconds: u64,
+}
+
+impl Calendar {
+    fn default_poll() -> u64 {
+        900
     }
 }
 

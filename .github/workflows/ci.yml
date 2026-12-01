@@ -103,6 +103,11 @@ jobs:
                           frequency = 91.3;
                         };
                       };
+                      calendar = {
+                        enable = true;
+                        name = "Example";
+                        url = "https://example.com/events.ics";
+                      };
                     };
                   }
                 ];

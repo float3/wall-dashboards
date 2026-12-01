@@ -59,11 +59,19 @@ pub fn poll_forever(
     url: impl Fn() -> String + Send + 'static,
     shape: impl Fn(serde_json::Value) -> serde_json::Value + Send + 'static,
 ) {
+    poll_with(feed, move || get_json(&url()).map(&shape))
+}
+
+/// The same for anything that is not JSON: `fetch` asks and shapes.
+pub fn poll_with(
+    feed: Arc<Feed>,
+    fetch: impl Fn() -> Result<serde_json::Value, String> + Send + 'static,
+) {
     loop {
-        match get_json(&url()) {
+        match fetch() {
             Ok(body) => {
                 let mut state = feed.state.lock().unwrap();
-                state.value = Some(shape(body));
+                state.value = Some(body);
                 state.fetched = now();
                 state.last_error = None;
             }

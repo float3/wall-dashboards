@@ -124,6 +124,9 @@
         url = "http://${radioHost}:${toString cfg.radio.port}";
         inherit (cfg.radio) pollSeconds;
       };
+    }
+    // lib.optionalAttrs cfg.calendar.enable {
+      calendar = {inherit (cfg.calendar) name url pollSeconds;};
     };
 
   configFile = pkgs.writeText "wall-dashboards.json" (builtins.toJSON settings);
@@ -445,6 +448,32 @@ in {
         type = lib.types.ints.positive;
         default = 5;
         description = "How often the panel asks the radio service.";
+      };
+    };
+
+    calendar = {
+      enable = lib.mkEnableOption "the calendar panel at /calendar";
+
+      name = lib.mkOption {
+        type = lib.types.str;
+        default = "Calendar";
+        description = "What to call it on screen.";
+      };
+
+      url = lib.mkOption {
+        type = lib.types.strMatching "https?://[^[:space:]]+";
+        example = "https://example.com/events.ics";
+        description = ''
+          The iCalendar feed to show. It ends up in the world-readable Nix
+          store, so don't use a secret address. Recurring events and times in
+          a named time zone are not shown.
+        '';
+      };
+
+      pollSeconds = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 900;
+        description = "How often the feed is fetched.";
       };
     };
   };

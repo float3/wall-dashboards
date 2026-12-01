@@ -30,6 +30,7 @@ const PANELS = [
   ["weather", "Weather", "Now, daylight, rain timeline and the days ahead"],
   ["transit", "Departures", "Realtime departures for the configured stops"],
   ["radio", "Radio", "What plays on which output, and on what frequency"],
+  ["calendar", "Calendar", "What is coming up in an iCalendar feed"],
 ];
 fetch("/panels", { cache: "no-store" })
   .then(r => r.json())
